@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEC Codex · Electrical Code Lookup</title>
+
+  <!-- Technical type pairing: Space Grotesk (display) · IBM Plex Sans (text) · IBM Plex Mono (codes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Electrical theme — charcoal substrate, copper conductor, electric arc */
+      --bg-0:        #0a0d13;
+      --bg-1:        #0f131c;
+      --surface:     #141a26;
+      --surface-2:   #1a2233;
+      --line:        #232c40;
+      --line-soft:   #1b2334;
+
+      --text-0:      #f3f6fc;
+      --text-1:      #aeb9cf;
+      --text-2:      #6b7793;
+
+      --copper:      #e09a4f;   /* primary accent — copper conductor */
+      --copper-deep: #c47b30;
+      --arc:         #4fd6e6;   /* secondary — electric arc / energy */
+      --arc-deep:    #2bb6c8;
+
+      --radius:      18px;
+      --radius-sm:   12px;
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in:     cubic-bezier(0.4, 0, 1, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      background: var(--bg-0);
+      color: var(--text-0);
+      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Ambient field — twin radial glows + faint grid, evoke a circuit board */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(620px 520px at 12% -8%, rgba(224,154,79,0.16), transparent 60%),
+        radial-gradient(680px 560px at 92% 4%, rgba(79,214,230,0.12), transparent 62%),
+        var(--bg-0);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(var(--line-soft) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+      opacity: 0.5;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 24px 96px;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      padding: 64px 0 8px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--copper);
+      padding: 7px 14px;
+      border: 1px solid rgba(224,154,79,0.28);
+      border-radius: 100px;
+      background: rgba(224,154,79,0.06);
+      margin-bottom: 26px;
+    }
+    .eyebrow .pulse {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--copper);
+      box-shadow: 0 0 0 0 rgba(224,154,79,0.6);
+      animation: pulse 2.4s var(--ease-out) infinite;
+    }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(224,154,79,0.55); }
+      70%  { box-shadow: 0 0 0 9px rgba(224,154,79,0); }
+      100% { box-shadow: 0 0 0 0 rgba(224,154,79,0); }
+    }
+
+    h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: clamp(2.6rem, 6vw, 4rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+    h1 .grad {
+      background: linear-gradient(105deg, var(--copper) 0%, #f4c27a 45%, var(--arc) 120%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lede {
+      color: var(--text-1);
+      font-size: 1.075rem;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* ---------- Search console ---------- */
+    .console {
+      margin-top: 40px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--bg-1) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 24px 60px -28px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.03);
+      position: relative;
+    }
+
+    .modes {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-0);
+      border: 1px solid var(--line-soft);
+      border-radius: 100px;
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      color: var(--text-2);
+      background: transparent;
+      border: 0;
+      padding: 8px 16px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+    }
+    .mode-btn:hover { color: var(--text-1); }
+    .mode-btn.active {
+      color: var(--bg-0);
+      background: var(--copper);
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-0);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 6px 6px 6px 18px;
+      transition: border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+    }
+    .field:focus-within {
+      border-color: rgba(224,154,79,0.6);
+      box-shadow: 0 0 0 4px rgba(224,154,79,0.12);
+    }
+    .field svg { flex-shrink: 0; color: var(--text-2); transition: color 0.22s var(--ease-out); }
+    .field:focus-within svg { color: var(--copper); }
+
+    #q {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text-0);
+      font-family: "IBM Plex Sans", sans-serif;
+      font-size: 1.05rem;
+      padding: 12px 0;
+    }
+    #q::placeholder { color: var(--text-2); }
+
+    .go {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--bg-0);
+      background: linear-gradient(180deg, #f0ac63, var(--copper-deep));
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 22px;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), filter 0.18s var(--ease-out);
+      box-shadow: 0 6px 18px -6px rgba(224,154,79,0.55);
+    }
+    .go:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 10px 24px -8px rgba(224,154,79,0.7); }
+    .go:active { transform: translateY(0); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .chips .label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-2);
+      letter-spacing: 0.05em;
+      align-self: center;
+      margin-right: 2px;
+    }
+    .chip {
+      font-size: 12.5px;
+      color: var(--text-1);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-out);
+    }
+    .chip:hover {
+      color: var(--arc);
+      border-color: rgba(79,214,230,0.45);
+      background: rgba(79,214,230,0.07);
+      transform: translateY(-1px);
+    }
+
+    /* ---------- Results ---------- */
+    .status {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 38px 4px 18px;
+      min-height: 22px;
+    }
+    .status .count {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13px;
+      color: var(--text-1);
+      letter-spacing: 0.03em;
+    }
+    .status .count b { color: var(--copper); font-weight: 600; }
+    .status .meta { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--text-2); }
+
+    .results { display: grid; gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(14px);
+      animation: rise 0.5s var(--ease-out) forwards;
+      transition: border-color 0.25s var(--ease-out), transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--copper), var(--arc));
+      opacity: 0.7;
+      transition: width 0.25s var(--ease-out), opacity 0.25s var(--ease-out);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line);
+      box-shadow: 0 18px 44px -24px rgba(0,0,0,0.85);
+    }
+    .card:hover::before { width: 5px; opacity: 1; }
+    @keyframes rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+    .ref {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 7px;
+    }
+    .badge.article {
+      color: var(--copper);
+      background: rgba(224,154,79,0.1);
+      border: 1px solid rgba(224,154,79,0.28);
+    }
+    .badge.section {
+      color: var(--arc);
+      background: rgba(79,214,230,0.08);
+      border: 1px solid rgba(79,214,230,0.24);
+    }
+
+    .meter { text-align: right; flex-shrink: 0; min-width: 92px; }
+    .meter .pct {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-0);
+    }
+    .meter .track {
+      margin-top: 5px;
+      height: 4px;
+      width: 92px;
+      background: var(--bg-0);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .meter .fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--copper), var(--arc));
+      border-radius: 100px;
+      transition: width 0.7s var(--ease-out);
+    }
+
+    .card h3 {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 600;
+      font-size: 1.22rem;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+      color: var(--text-0);
+    }
+    .card p {
+      color: var(--text-1);
+      font-size: 0.96rem;
+      margin-bottom: 16px;
+    }
+    .kw { display: flex; flex-wrap: wrap; gap: 7px; }
+    .kw span {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-2);
+      padding: 4px 9px;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      transition: color 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+    }
+    .card:hover .kw span { color: var(--text-1); }
+
+    /* ---------- Empty / loading states ---------- */
+    .state {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--text-2);
+    }
+    .state .glyph {
+      font-size: 2.4rem;
+      margin-bottom: 14px;
+      opacity: 0.7;
+    }
+    .state h4 {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 600;
+      color: var(--text-1);
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+    .state p { font-size: 0.92rem; max-width: 360px; margin: 0 auto; }
+
+    .spinner {
+      width: 26px; height: 26px;
+      margin: 0 auto 16px;
+      border: 2.5px solid var(--line);
+      border-top-color: var(--copper);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      text-align: center;
+      margin-top: 64px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      color: var(--text-2);
+      letter-spacing: 0.03em;
+    }
+    footer .dot { color: var(--copper); }
+
+    @media (max-width: 560px) {
+      header { padding-top: 48px; }
+      .field { flex-wrap: wrap; }
+      .go { width: 100%; }
+      .meter { min-width: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .card { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="eyebrow"><span class="pulse"></span>National Electrical Code</span>
+      <h1>Find the right code,<br /><span class="grad">in a single spark.</span></h1>
+      <p class="lede">Search {{ total }} curated NEC references by plain-language keywords or jump straight to an article number.</p>
+    </header>
+
+    <section class="console" aria-label="Search">
+      <div class="modes" role="tablist">
+        <button class="mode-btn active" data-mode="keyword" role="tab">KEYWORD</button>
+        <button class="mode-btn" data-mode="article" role="tab">ARTICLE №</button>
+      </div>
+
+      <form id="form" class="field" autocomplete="off">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" type="text" placeholder="e.g. motor protection, grounding, conductor ampacity…" aria-label="Search terms" />
+        <button class="go" type="submit">Search</button>
+      </form>
+
+      <div class="chips" id="chips">
+        <span class="label">TRY</span>
+        <button class="chip" type="button">grounding</button>
+        <button class="chip" type="button">motor protection</button>
+        <button class="chip" type="button">conductor ampacity</button>
+        <button class="chip" type="button">overcurrent</button>
+      </div>
+    </section>
+
+    <div class="status" id="status" hidden>
+      <span class="count" id="count"></span>
+      <span class="meta" id="meta"></span>
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <div class="state" id="placeholder">
+      <div class="glyph">⚡</div>
+      <h4>Ready when you are</h4>
+      <p>Enter a keyword above, or tap one of the suggestions to see matching NEC references ranked by relevance.</p>
+    </div>
+
+    <footer>NEC Codex <span class="dot">·</span> a thin web shell over the Python lookup engine</footer>
+  </div>
+
+  <script>
+    const form        = document.getElementById("form");
+    const input       = document.getElementById("q");
+    const results      = document.getElementById("results");
+    const status       = document.getElementById("status");
+    const countEl      = document.getElementById("count");
+    const metaEl       = document.getElementById("meta");
+    const placeholder  = document.getElementById("placeholder");
+    const modeBtns     = document.querySelectorAll(".mode-btn");
+
+    let mode = "keyword";
+
+    const placeholders = {
+      keyword: "e.g. motor protection, grounding, conductor ampacity…",
+      article: "e.g. 250, 430, 310…",
+    };
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        input.placeholder = placeholders[mode];
+        input.focus();
+      });
+    });
+
+    document.getElementById("chips").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      mode = "keyword";
+      modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "keyword"));
+      input.placeholder = placeholders.keyword;
+      input.value = chip.textContent;
+      runSearch();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch();
+    });
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showState(glyph, title, text) {
+      results.innerHTML = "";
+      status.hidden = true;
+      placeholder.hidden = false;
+      placeholder.innerHTML = `<div class="glyph">${glyph}</div><h4>${title}</h4><p>${text}</p>`;
+    }
+
+    async function runSearch() {
+      const q = input.value.trim();
+      if (!q) { input.focus(); return; }
+
+      placeholder.hidden = false;
+      placeholder.innerHTML = `<div class="spinner"></div><p>Scanning the code book…</p>`;
+      results.innerHTML = "";
+      status.hidden = true;
+
+      const t0 = performance.now();
+      let data;
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&mode=${mode}`);
+        data = await res.json();
+      } catch (err) {
+        showState("⚠️", "Connection interrupted", "Couldn't reach the lookup engine. Check that the server is running and try again.");
+        return;
+      }
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+
+      if (!data.results.length) {
+        showState("🔌", "No matches found",
+          mode === "article"
+            ? `No reference for article <b>${esc(q)}</b>. Try a keyword search instead.`
+            : `Nothing matched <b>${esc(q)}</b>. Try broader terms like “grounding” or “ampacity”.`);
+        return;
+      }
+
+      placeholder.hidden = true;
+      status.hidden = false;
+      countEl.innerHTML = `<b>${data.results.length}</b> reference${data.results.length === 1 ? "" : "s"} for “${esc(q)}”`;
+      metaEl.textContent = `${mode} · ${ms} ms`;
+
+      results.innerHTML = data.results.map((r, i) => {
+        const pct = Math.round(r.score * 100);
+        const kw = r.keywords.map((k) => `<span>${esc(k)}</span>`).join("");
+        return `
+          <article class="card" style="animation-delay:${i * 70}ms">
+            <div class="card-top">
+              <div class="ref">
+                <span class="badge article">ART ${esc(r.article)}</span>
+                <span class="badge section">§ ${esc(r.section)}</span>
+              </div>
+              <div class="meter">
+                <div class="pct">${pct}%</div>
+                <div class="track"><div class="fill" data-w="${pct}"></div></div>
+              </div>
+            </div>
+            <h3>${esc(r.title)}</h3>
+            <p>${esc(r.description)}</p>
+            <div class="kw">${kw}</div>
+          </article>`;
+      }).join("");
+
+      // Animate relevance meters after layout settles.
+      requestAnimationFrame(() => {
+        document.querySelectorAll(".fill").forEach((el) => { el.style.width = el.dataset.w + "%"; });
+      });
+    }
+  </script>
+</body>
+</html>
